@@ -764,7 +764,7 @@ add_filter('wack_ui_workaround_disabled_features', fn(array $disabled): array =>
 - CSS is reduced to a single rule — `.wack-ui-hidden { display: none !important }` — with no direct dependency on WordPress internal class names
 - When all features are disabled, no assets are enqueued
 
-> **Note:** Some element selectors rely on Japanese locale `aria-label` strings and will not match on non-Japanese WordPress installations. The implementation also relies on WordPress internal CSS classes and DOM structure; adjustments may stop working after a WordPress core upgrade. Verified on WordPress 6.9.3.
+> **Note:** Some element selectors rely on Japanese locale `aria-label` strings and will not match on non-Japanese WordPress installations. The implementation also relies on WordPress internal CSS classes and DOM structure; adjustments may stop working after a WordPress core upgrade. Verified on WordPress 6.9.3, 7.1 and 7.2.
 
 ---
 
@@ -812,7 +812,7 @@ add_filter('wack_block_pattern_disabled', fn() => true);
 **Technical implementation:**
 Patterns reach the editor through the REST endpoint `wp/v2/block-patterns/patterns`, which reads the pattern registry at request time and loads remote patterns lazily. Hiding the UI is therefore not enough on its own: registration itself has to be stopped. WordPress core builds the inserter tabs from a fixed list, so the "Patterns" tab stays visible even when no pattern is registered, and user patterns (`wp_block` posts) are fetched separately via REST. The stylesheet hides the tab button by matching the tab id suffix (`.block-editor-tabbed-sidebar__tab[id$="-patterns"]`), which leaves the "Blocks" and "Media" tabs untouched.
 
-> **Note:** Hiding the tab relies on WordPress internal CSS classes and DOM structure, so it may stop working after a WordPress core upgrade. Verified on WordPress 7.1.
+> **Note:** Hiding the tab relies on WordPress internal CSS classes and DOM structure, so it may stop working after a WordPress core upgrade. Verified on WordPress 6.9.3, 7.1 and 7.2.
 
 ---
 

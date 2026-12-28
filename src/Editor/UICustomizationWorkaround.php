@@ -33,7 +33,7 @@ namespace WackFoundation\Editor;
  *
  * Note: relies on WordPress internal CSS classes and DOM structure,
  * so adjustments may stop working after a WordPress version upgrade.
- * Verified on WordPress 6.9.3.
+ * Verified on WordPress 6.9.3, 7.1 and 7.2.
  */
 class UICustomizationWorkaround
 {

@@ -43,7 +43,7 @@ use WP_Block_Patterns_Registry;
  *
  * Note: hiding the inserter tab relies on WordPress internal CSS classes and
  * DOM structure, so it may stop working after a WordPress version upgrade.
- * Verified on WordPress 7.1.
+ * Verified on WordPress 6.9.3, 7.1 and 7.2.
  */
 class BlockPatternDisabler
 {

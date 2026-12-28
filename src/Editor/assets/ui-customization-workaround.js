@@ -24,7 +24,7 @@
  * They will not match on non-Japanese WordPress installations.
  * Relies on WordPress internal CSS classes and DOM structure,
  * so this may stop working after a WordPress version upgrade.
- * Verified on WordPress 6.9.3.
+ * Verified on WordPress 6.9.3, 7.1 and 7.2.
  */
 
 const config = window.wackUiWorkaroundConfig ?? {};
@@ -123,6 +123,9 @@ function applySeparatorToolbar(isSelected) {
  *
  * Sidebar: "Settings" panel identified via the alt text textarea.
  *
+ * Also called from the MutationObserver below, because the "Crop" button is only
+ * rendered after the image has loaded.
+ *
  * @param {boolean} isSelected
  */
 function applyImageElements(isSelected) {
@@ -130,9 +133,10 @@ function applyImageElements(isSelected) {
   const inspector = document.querySelector(".block-editor-block-inspector");
 
   if (config["image-toolbar"]) {
-    // "Crop" button (aria-label: Japanese) is always present after align is removed
+    // "Crop" button (aria-label: Japanese) is always present after align is removed.
+    // WordPress 7.2+ labels it "Edit image" instead.
     const cropGroup = toolbar
-      ?.querySelector('[aria-label="切り抜き"]')
+      ?.querySelector('[aria-label="切り抜き"], [aria-label="画像を編集"]')
       ?.closest(".components-toolbar-group");
     isSelected ? hide(cropGroup) : show(cropGroup);
   }
@@ -157,7 +161,7 @@ function applyImageElements(isSelected) {
  * Also called from the MutationObserver below, because the panel items are
  * re-rendered when the table changes (e.g. inserting a table from the placeholder).
  *
- * Verified on WordPress 7.1.4.
+ * Verified on WordPress 6.9.3, 7.1, 7.1.4 and 7.2.
  *
  * @param {boolean} isSelected
  */
@@ -209,6 +213,44 @@ wp.data.subscribe(() => {
 // ============================================================
 
 /**
+ * Hide the device selection group (Desktop / Tablet / Mobile) in the open
+ * View Options menu.
+ *
+ * The menu is rendered outside the header and its markup depends on the version:
+ * - WordPress 7.2+: popup with its own class, items grouped by role="group"
+ * - Up to 7.1: generic dropdown menu without an identifying class, so it is only
+ *   looked up while the View Options toggle is expanded
+ */
+function hideDeviceSelection() {
+  const popup = document.querySelector(".editor-preview-dropdown__popup");
+  if (popup) {
+    const group = popup
+      .querySelector('[role="menuitemradio"]')
+      ?.closest('[role="group"]');
+    hide(group);
+
+    // Hide the separator that follows the group as well
+    const next = group?.nextElementSibling;
+    if (next?.getAttribute("role") === "separator") hide(next);
+    return;
+  }
+
+  if (
+    document.querySelector(
+      '.editor-preview-dropdown__toggle[aria-expanded="true"]',
+    )
+  ) {
+    hide(
+      document
+        .querySelector(
+          '.components-dropdown-menu__menu [role="menuitemradio"]',
+        )
+        ?.closest(".components-menu-group"),
+    );
+  }
+}
+
+/**
  * Mark Status & Visibility popup items and View Options devices group.
  * These elements are only in the DOM when their respective popups are open,
  * so a MutationObserver is used to catch them when they appear.
@@ -231,21 +273,34 @@ function applyDynamicElements() {
         `.editor-post-sticky__checkbox-control:not(.${CLASS_HIDDEN})`,
       ),
     );
+
+    // WordPress 7.2+ renders both as form fields of the status panel, which is
+    // located by its "draft" radio option (language-independent). The sticky field
+    // is the only checkbox control in the panel.
+    const statusPanel = document
+      .querySelector('.dataforms-layouts__wrapper input[value="draft"]')
+      ?.closest(".dataforms-layouts__wrapper");
+    for (const selector of [
+      ".fields-controls__password",
+      ".components-checkbox-control",
+    ]) {
+      hide(
+        statusPanel
+          ?.querySelector(selector)
+          ?.closest(".dataforms-layouts-regular__field"),
+      );
+    }
   }
 
   if (config["view-options-devices"]) {
-    // Device selection group inside the View Options dropdown.
-    // Anchored on .editor-preview-dropdown__button-external (language-independent).
-    const externalBtn = document.querySelector(
-      `.editor-preview-dropdown__button-external:not(.${CLASS_HIDDEN})`,
-    );
-    if (externalBtn) {
-      const radioGroup = externalBtn
-        .closest(".components-dropdown-menu__menu")
-        ?.querySelector('[role="menuitemradio"]')
-        ?.closest(".components-menu-group");
-      hide(radioGroup);
-    }
+    hideDeviceSelection();
+  }
+
+  if (
+    (config["image-toolbar"] || config["image-sidebar"]) &&
+    prevBlockName === "core/image"
+  ) {
+    applyImageElements(true);
   }
 
   if (config["table-sidebar"] && prevBlockName === "core/table") {
@@ -269,19 +324,17 @@ wp.domReady(() => {
   if (!config["preview-button"]) return;
   if (!wp.data?.select("core/editor")) return;
 
-  let prevStatus = null;
-
   const applyPreviewButtonVisibility = () => {
     const status = wp.data
       .select("core/editor")
       .getCurrentPostAttribute("status");
 
-    if (status === prevStatus) return;
-    prevStatus = status;
-
     // Published: hide the preview dropdown (device preview is irrelevant)
     // Private:   hide both the preview dropdown and the View/Preview header links
-    const previewDropdown = document.querySelector(".editor-preview-dropdown");
+    // WordPress 7.2+ has no wrapper element, so the toggle button itself is hidden
+    const previewDropdown =
+      document.querySelector(".editor-preview-dropdown") ??
+      document.querySelector(".editor-preview-dropdown__toggle");
     previewDropdown?.classList.toggle(
       CLASS_HIDDEN,
       status === "publish" || status === "private",
@@ -295,5 +348,22 @@ wp.domReady(() => {
   };
 
   applyPreviewButtonVisibility();
-  wp.data.subscribe(applyPreviewButtonVisibility);
+
+  // Re-apply on status changes
+  let prevStatus = null;
+  wp.data.subscribe(() => {
+    const status = wp.data
+      .select("core/editor")
+      .getCurrentPostAttribute("status");
+
+    if (status === prevStatus) return;
+    prevStatus = status;
+    applyPreviewButtonVisibility();
+  });
+
+  // Re-apply when the header is rendered, which can happen after the status is set
+  new MutationObserver(applyPreviewButtonVisibility).observe(document.body, {
+    childList: true,
+    subtree: true,
+  });
 });
