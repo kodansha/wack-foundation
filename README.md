@@ -728,7 +728,7 @@ Hides specific block editor UI controls that cannot be suppressed through standa
 | `heading-toolbar` | "Text alignment", "Bold", "Link" controls in the heading block toolbar; "Align" button support disabled |
 | `separator-toolbar` | "Align" button support disabled (hidden as fallback if the JS filter has no effect) |
 | `image-toolbar` | "Align", "Link", "Crop", "Add caption" group in the image block toolbar; "Align" button support disabled |
-| `image-sidebar` | "Settings" panel in the image block sidebar (alt text, aspect ratio, width, height, resolution) |
+| `image-sidebar` | Size controls in the image block sidebar (aspect ratio, width, height, resolution). The alt text field stays available |
 | `table-sidebar` | "Fixed width table cells" toggle in the table block sidebar ("Header section" and "Footer section" remain) |
 | `status-visibility` | "Password protection" and "Stick to the top of the blog" in the Status & Visibility popup |
 | `view-options-devices` | Device selection group (Desktop / Tablet / Mobile) in the View Options menu |

@@ -17,7 +17,8 @@ namespace WackFoundation\Editor;
  * - separator-toolbar  : disable "Align" button support; hide as fallback if needed
  * - image-toolbar      : hide "Align", "Link", "Crop", "Add caption" group in toolbar;
  *                        disable "Align" button support
- * - image-sidebar      : hide "Settings" panel (alt text, aspect ratio, width, height…)
+ * - image-sidebar      : hide aspect ratio, width, height and resolution in the image
+ *                        block sidebar (the alt text stays available)
  * - table-sidebar      : hide "Fixed width table cells" toggle in the table block sidebar
  * - status-visibility  : hide "Password protection" and "Stick to the top of the blog"
  * - view-options-devices: hide device selection (Desktop / Tablet / Mobile)

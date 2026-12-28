@@ -121,16 +121,16 @@ function applySeparatorToolbar(isSelected) {
  * Toolbar: "Align" is removed from DOM by the block filter, so "Crop"
  * is used as the stable anchor to locate the group.
  *
- * Sidebar: "Settings" panel identified via the alt text textarea.
+ * Sidebar: see applyImageSidebar().
  *
  * Also called from the MutationObserver below, because the "Crop" button is only
- * rendered after the image has loaded.
+ * rendered after the image has loaded, and the sidebar panels are re-rendered
+ * when switching tabs.
  *
  * @param {boolean} isSelected
  */
 function applyImageElements(isSelected) {
   const toolbar = document.querySelector(".block-editor-block-toolbar");
-  const inspector = document.querySelector(".block-editor-block-inspector");
 
   if (config["image-toolbar"]) {
     // "Crop" button (aria-label: Japanese) is always present after align is removed.
@@ -142,11 +142,61 @@ function applyImageElements(isSelected) {
   }
 
   if (config["image-sidebar"]) {
-    // "Settings" panel: identified by the alt text textarea inside it
-    const settingsPanel = inspector
-      ?.querySelector(".components-textarea-control")
-      ?.closest(".components-tools-panel");
-    isSelected ? hide(settingsPanel) : show(settingsPanel);
+    applyImageSidebar(isSelected);
+  }
+}
+
+/**
+ * Mark or unmark the size controls (aspect ratio, width, height, resolution) in
+ * the image block sidebar. The alt text always stays available.
+ *
+ * - WordPress 7.1+: aspect ratio, width and height have their own "Dimensions"
+ *   panel, and the resolution is in a separate "Settings" panel.
+ * - Up to 7.0: all of them share one "Settings" panel with the alt text, so the
+ *   items have to be hidden individually.
+ *
+ * Everything is located by class names and control types (language-independent).
+ *
+ * @param {boolean} isSelected
+ */
+function applyImageSidebar(isSelected) {
+  const inspector = document.querySelector(".block-editor-block-inspector");
+  if (!inspector) return;
+
+  const dimensionsPanel = inspector.querySelector(
+    ".dimensions-block-support-panel",
+  );
+  isSelected ? hide(dimensionsPanel) : show(dimensionsPanel);
+
+  // Other block support panels (e.g. "Border") can contain the same control types,
+  // and are excluded by their class name
+  const panels = inspector.querySelectorAll(
+    '.components-tools-panel:not([class*="block-support-panel"])',
+  );
+  for (const panel of panels) {
+    const items = [...panel.querySelectorAll(".components-tools-panel-item")];
+    const sizeItems = items.filter((item) =>
+      item.querySelector('.components-unit-control, select, [role="combobox"]'),
+    );
+
+    for (const item of items) {
+      item.classList.toggle(
+        CLASS_HIDDEN,
+        isSelected && sizeItems.includes(item),
+      );
+    }
+
+    // Do not leave an empty panel when it only has size controls
+    const hasSizeItems = isSelected && sizeItems.length > 0;
+    panel.classList.toggle(
+      CLASS_HIDDEN,
+      hasSizeItems && sizeItems.length === items.length,
+    );
+
+    // The panel menu lists the hidden items as well
+    panel
+      .querySelector(".components-tools-panel-header .components-dropdown-menu")
+      ?.classList.toggle(CLASS_HIDDEN, hasSizeItems);
   }
 }
 
