@@ -42,11 +42,13 @@
       - [Image Size Control](#image-size-control)
         - [`wack_image_size_control_custom_sizes`](#wack_image_size_control_custom_sizes)
       - [Media Filename Normalizer](#media-filename-normalizer)
-        - [`media_filename_generator`](#media_filename_generator)
+        - [`wack_media_filename_generator`](#wack_media_filename_generator)
     - [Security](#security)
       - [REST API Controller](#rest-api-controller)
         - [`wack_rest_api_namespace_whitelist`](#wack_rest_api_namespace_whitelist)
         - [`wack_rest_api_forbidden_routes`](#wack_rest_api_forbidden_routes)
+      - [User Enumeration Disabler](#user-enumeration-disabler)
+        - [`wack_user_enumeration_disabled`](#wack_user_enumeration_disabled)
       - [XML-RPC Disabler](#xml-rpc-disabler)
     - [Health Check](#health-check)
       - [Health Check Endpoint](#health-check-endpoint)
@@ -313,6 +315,8 @@ Controls which Gutenberg blocks are available in the block editor. Uses a minima
 
 All other blocks (including media, embeds, widgets, etc.) are **disabled by default**.
 
+> **Security note:** This restricts the editor UI only. WordPress does not check the allowed list when a post is saved, so content saved via the REST API or the code editor may still contain other blocks, including `core/html`. Do not rely on it as a security boundary: sanitize the HTML on the frontend before rendering it. The same applies to the other editor controls in this section (styles, formats, variations, patterns, etc.).
+
 **Important:** Some of the default blocks have variations (e.g., `core/paragraph` has stretchy-paragraph). All block variations are **disabled by default** even if the block itself is enabled. You must use the `wack_block_enabled_variations` filter to selectively enable specific variations. See [Block Variation Manager](#block-variation-manager) for details.
 
 Example: Enable core/embed block and YouTube embeds:
@@ -556,11 +560,11 @@ The following 18 blocks have variations registered and will default to having al
 | `core/embed` | `twitter`, `youtube`, `facebook`, `instagram`, `wordpress`, `soundcloud`, `spotify`, `flickr`, `vimeo`, `animoto`, `cloudup`, `collegehumor`, `crowdsignal`, `dailymotion`, `imgur`, `issuu`, `kickstarter`, `mixcloud`, `pocket-casts`, `reddit`, `reverbnation`, `scribd`, `smugmug`, `speaker-deck`, `tiktok`, `ted`, `tumblr`, `videopress`, `wordpress-tv`, `amazon-kindle`, `pinterest`, `wolfram-cloud`, `bluesky` |
 | `core/group` | `group`, `group-row`, `group-stack`, `group-grid` |
 | `core/heading` | `heading`, `stretchy-heading` |
-| `core/navigation-link` | `post`, `page`, `category`, `tag`, `photo_book`, `back_number`, `back_number_category`, `cover_talent` |
+| `core/navigation-link` | `post`, `page`, `category`, `tag` |
 | `core/paragraph` | `paragraph`, `stretchy-paragraph` |
 | `core/post-date` | `post-date`, `post-date-modified` |
 | `core/post-navigation-link` | `post-previous`, `post-next` |
-| `core/post-terms` | `category`, `post_tag`, `back_number_category`, `cover_talent` |
+| `core/post-terms` | `category`, `post_tag` |
 | `core/post-time-to-read` | `time-to-read`, `word-count` |
 | `core/query` | `title-date`, `title-excerpt`, `title-date-excerpt`, `image-date-title` |
 | `core/query-title` | `archive-title`, `search-title`, `post-type-label` |
@@ -569,7 +573,7 @@ The following 18 blocks have variations registered and will default to having al
 | `core/template-part` | `area_header`, `area_footer` |
 | `core/terms-query` | `name`, `name-count` |
 
-**Note:** Some variation names (like `photo_book`, `back_number`, etc.) are specific to this project's custom post types and taxonomies.
+**Note:** WordPress also registers variations for `core/navigation-link` and `core/post-terms` based on custom post types and taxonomies, so the available names depend on your project.
 
 **Filter:**
 
@@ -927,22 +931,22 @@ Automatically generates clean, unique filenames for uploaded media files using U
 
 **Filter:**
 
-##### `media_filename_generator`
+##### `wack_media_filename_generator`
 
 Provide a custom filename generation function.
 
 ```php
 <?php
 // Use timestamp with random string
-add_filter('media_filename_generator', fn($default, $original, $ext) =>
+add_filter('wack_media_filename_generator', fn($default, $original, $ext) =>
     date('Y-m-d-His') . '-' . wp_generate_password(8, false), 10, 3);
 
 // Use sanitized original filename (not recommended for security)
-add_filter('media_filename_generator', fn($default, $original, $ext) =>
+add_filter('wack_media_filename_generator', fn($default, $original, $ext) =>
     sanitize_file_name($original), 10, 3);
 
 // Custom format with prefix
-add_filter('media_filename_generator', fn($default, $original, $ext) =>
+add_filter('wack_media_filename_generator', fn($default, $original, $ext) =>
     'media-' . uniqid() . '-' . time(), 10, 3);
 ```
 
@@ -1008,8 +1012,8 @@ add_filter('wack_rest_api_namespace_whitelist', function($namespaces) {
 **Default:** `[]` (no public access)
 
 **How namespaces work:**
-- Namespaces are matched by prefix: `'wp/v2'` matches `/wp/v2/posts`, `/wp/v2/pages`, etc.
-- Leading slash is optional: `'wp/v2'` and `'/wp/v2'` are equivalent
+- Namespaces are matched by whole path segments: `'wp/v2'` matches `/wp/v2/posts`, `/wp/v2/pages`, etc., but `'my-plugin/v1'` does not match `/my-plugin/v10/posts`
+- Do not add a leading slash: `'/wp/v2'` does not match any route
 
 ##### `wack_rest_api_forbidden_routes`
 
@@ -1017,16 +1021,15 @@ Block specific routes even if their namespace is whitelisted.
 
 ```php
 <?php
-// Block user enumeration
+// Block site settings
 add_filter('wack_rest_api_forbidden_routes', function($routes) {
-    $routes[] = '/wp/v2/users';
+    $routes[] = '/wp/v2/settings';
     return $routes;
 });
 
 // Block multiple sensitive endpoints
 add_filter('wack_rest_api_forbidden_routes', function($routes) {
     return array_merge($routes, [
-        '/wp/v2/users',
         '/wp/v2/plugins',
         '/wp/v2/themes',
         '/wp/v2/settings',
@@ -1035,14 +1038,13 @@ add_filter('wack_rest_api_forbidden_routes', function($routes) {
 ```
 
 **Parameters:**
-- `array $routes` - Array of route paths to block
+- `array $routes` - Array of route paths to block (matched by prefix, case-insensitively)
 
-**Default:** `[]` (no routes explicitly forbidden)
+**Default:** `['/wp/v2/users']` (prevents user enumeration)
 
 **Recommended blacklist for security:**
 ```php
 add_filter('wack_rest_api_forbidden_routes', fn($routes) => array_merge($routes, [
-    '/wp/v2/users',               // User enumeration
     '/wp/v2/plugins',             // Plugin disclosure
     '/wp/v2/themes',              // Theme disclosure
     '/wp/v2/settings',            // Site settings
@@ -1057,12 +1059,42 @@ add_filter('wack_rest_api_forbidden_routes', fn($routes) => array_merge($routes,
 
 ---
 
+#### User Enumeration Disabler
+
+Closes the front-end paths through which WordPress discloses user names.
+
+**Default behavior:**
+- Author archives and author queries (`/author/{name}/`, `/?author={id}`) return `404`, whether or not the user exists
+- The users sitemap (`/wp-sitemap-users-1.xml`) is removed
+- The author name in feeds is replaced with the site name
+
+REST API access is handled separately by the [REST API Controller](#rest-api-controller).
+
+**Filter:**
+
+##### `wack_user_enumeration_disabled`
+
+Control whether these paths should be disabled.
+
+```php
+<?php
+// Keep author archives, the users sitemap and feed authors
+add_filter('wack_user_enumeration_disabled', fn() => false);
+```
+
+**Parameters:**
+- `bool $disabled` - Whether to disable the user enumeration paths
+
+**Default:** `true` (paths disabled)
+
+---
+
 #### XML-RPC Disabler
 
 Completely disables XML-RPC functionality to prevent legacy API attacks.
 
 **What it disables:**
-- XML-RPC API endpoint (`xmlrpc.php`)
+- XML-RPC API endpoint (`xmlrpc.php`), which returns HTTP 403
 - All XML-RPC methods
 - X-Pingback header
 - Pingback functionality
@@ -1092,6 +1124,7 @@ Provides a lightweight health check endpoint at `/healthcheck` for load balancer
 - Returns HTTP 200 status code
 - Calls `get_option('blogname')` as a lightweight database read
 - Outputs plain text response: `OK`
+- Sends `Cache-Control: no-store` so that CDNs and proxies do not serve a stale healthy response
 - No authentication required (designed for infrastructure health checks)
 
 > **Note:** `get_option()` may return a value from the object cache, so it does not always verify the current database connection. Use `$wpdb->check_connection(false)` when a live database connectivity check is required.
@@ -1371,6 +1404,8 @@ Abstract base class for implementing custom editor validation in Gutenberg.
 
 **Purpose:**
 Enforce content quality rules at the editor level (e.g., require featured image, enforce title length, validate custom fields).
+
+> **Security note:** Validation runs in the browser only and is not enforced on the server. Requests sent directly to the REST API bypass it. Rules that must always hold need a server-side check as well, for example with the `rest_pre_insert_{post_type}` filter.
 
 **Features:**
 - JavaScript-based validation in the block editor

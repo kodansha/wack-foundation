@@ -65,6 +65,8 @@ class HealthCheckEndpoint
 
             // Set response headers (HTTP 200 by default)
             header('Content-Type: text/plain; charset=utf-8');
+            // Prevent CDNs and proxies from serving a stale healthy response
+            header('Cache-Control: no-store');
 
             // Output OK message
             echo "OK\n";

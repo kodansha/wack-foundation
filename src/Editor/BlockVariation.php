@@ -30,11 +30,11 @@ namespace WackFoundation\Editor;
  * | core/embed | twitter, youtube, facebook, instagram, wordpress, soundcloud, spotify, flickr, vimeo, animoto, cloudup, collegehumor, crowdsignal, dailymotion, imgur, issuu, kickstarter, mixcloud, pocket-casts, reddit, reverbnation, scribd, smugmug, speaker-deck, tiktok, ted, tumblr, videopress, wordpress-tv, amazon-kindle, pinterest, wolfram-cloud, bluesky |
  * | core/group | group, group-row, group-stack, group-grid |
  * | core/heading | heading, stretchy-heading |
- * | core/navigation-link | post, page, category, tag, photo_book, back_number, back_number_category, cover_talent |
+ * | core/navigation-link | post, page, category, tag |
  * | core/paragraph | paragraph, stretchy-paragraph |
  * | core/post-date | post-date, post-date-modified |
  * | core/post-navigation-link | post-previous, post-next |
- * | core/post-terms | category, post_tag, back_number_category, cover_talent |
+ * | core/post-terms | category, post_tag |
  * | core/post-time-to-read | time-to-read, word-count |
  * | core/query | title-date, title-excerpt, title-date-excerpt, image-date-title |
  * | core/query-title | archive-title, search-title, post-type-label |
