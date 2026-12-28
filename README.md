@@ -719,7 +719,7 @@ add_filter('wack_quick_edit_enabled_post_types', fn($types) => array_merge(
 Hides specific block editor UI controls that cannot be suppressed through standard theme customization or block supports configuration. All adjustments are enabled by default; individual features can be disabled via a single filter.
 
 **Default behavior:**
-- All 8 adjustment groups are active
+- All 9 adjustment groups are active
 
 **Adjustment groups and their feature keys:**
 
@@ -732,6 +732,7 @@ Hides specific block editor UI controls that cannot be suppressed through standa
 | `table-sidebar` | "Fixed width table cells" toggle in the table block sidebar ("Header section" and "Footer section" remain) |
 | `status-visibility` | "Password protection" and "Stick to the top of the blog" in the Status & Visibility popup |
 | `view-options-devices` | Device selection group (Desktop / Tablet / Mobile) in the View Options menu |
+| `responsive-styles` | "Responsive styles" in the View Options menu and the per-viewport controls in the global Styles panel (WordPress 7.1+; disabled through the `responsiveEditingEnabled` editor setting) |
 | `preview-button` | Preview dropdown when published; preview dropdown and View/Preview links when private |
 
 **Filter:**

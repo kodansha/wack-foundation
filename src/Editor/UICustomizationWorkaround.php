@@ -21,6 +21,7 @@ namespace WackFoundation\Editor;
  * - table-sidebar      : hide "Fixed width table cells" toggle in the table block sidebar
  * - status-visibility  : hide "Password protection" and "Stick to the top of the blog"
  * - view-options-devices: hide device selection (Desktop / Tablet / Mobile)
+ * - responsive-styles  : disable responsive styles (per-viewport styling, WordPress 7.1+)
  * - preview-button     : hide preview dropdown and View/Preview links by post status
  *
  * Example — disable specific features:
@@ -54,6 +55,7 @@ class UICustomizationWorkaround
         'table-sidebar',
         'status-visibility',
         'view-options-devices',
+        'responsive-styles',
         'preview-button',
     ];
 
@@ -72,6 +74,26 @@ class UICustomizationWorkaround
     public function __construct()
     {
         add_action('enqueue_block_editor_assets', [$this, 'enqueueAssets']);
+        add_filter('block_editor_settings_all', [$this, 'filterEditorSettings']);
+    }
+
+    /**
+     * Disable responsive styles through the block editor settings
+     *
+     * Removes the "Responsive styles" item from the View Options menu and the
+     * per-viewport controls from the global Styles panel. The setting is ignored
+     * by WordPress versions that do not have the feature.
+     *
+     * @param array<string, mixed> $settings Block editor settings.
+     * @return array<string, mixed> Filtered block editor settings
+     */
+    public function filterEditorSettings(array $settings): array
+    {
+        if ($this->buildConfig()['responsive-styles']) {
+            $settings['responsiveEditingEnabled'] = false;
+        }
+
+        return $settings;
     }
 
     /**
