@@ -17,6 +17,7 @@ use WackFoundation\HealthCheck\HealthCheckEndpoint;
 use WackFoundation\Media\ImageSizeControl;
 use WackFoundation\Media\MediaFilenameNormalizer;
 use WackFoundation\Security\RestApiController;
+use WackFoundation\Security\UserEnumerationDisabler;
 use WackFoundation\Security\XmlRpcDisabler;
 
 //==============================================================================
@@ -53,6 +54,7 @@ new CommentDisabler();
 // Security Configuration
 //==============================================================================
 new RestApiController();
+new UserEnumerationDisabler();
 new XmlRpcDisabler();
 
 //==============================================================================

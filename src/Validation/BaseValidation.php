@@ -11,6 +11,10 @@ use ReflectionClass;
  * block editor for specific post types. It automatically loads and configures validation
  * JavaScript files that can enforce content rules and requirements.
  *
+ * Note: validation runs in the browser only and is not enforced on the server.
+ * Requests sent directly to the REST API bypass it, so rules that must always hold
+ * need a server-side check as well (e.g. the 'rest_pre_insert_{post_type}' filter).
+ *
  * ## File Structure Convention
  *
  * When extending this class, you must follow this file structure:

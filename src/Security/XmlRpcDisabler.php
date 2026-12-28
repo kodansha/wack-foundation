@@ -63,6 +63,9 @@ class XmlRpcDisabler
     public function blockXmlRpcAccess(): void
     {
         if (defined('XMLRPC_REQUEST') && XMLRPC_REQUEST) {
+            // The wp_die() handler for XML-RPC requests does not send the status code
+            status_header(403);
+
             wp_die(
                 esc_html__('XML-RPC services are disabled on this site.', 'wack-foundation'),
                 esc_html__('Forbidden', 'wack-foundation'),

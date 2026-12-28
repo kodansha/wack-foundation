@@ -13,6 +13,10 @@ use WP_Block_Editor_Context;
  * a custom 'wack_block_type_enabled_types' filter to allow customization
  * of the allowed blocks for specific post types or contexts.
  *
+ * Note: this restricts the editor UI only. WordPress does not check the allowed
+ * list when a post is saved, so content saved via the REST API or the code editor
+ * may still contain other blocks. Do not rely on it as a security boundary.
+ *
  * To find the list of all the core blocks that can be filtered, see:
  * https://developer.wordpress.org/block-editor/reference-guides/core-blocks/
  *

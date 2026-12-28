@@ -132,6 +132,8 @@ class RestApiController
      * Check if route is in forbidden list
      *
      * Forbidden routes are always blocked regardless of namespace whitelist.
+     * Matching is case-insensitive because WordPress core matches routes
+     * case-insensitively.
      *
      * @param string $route Route path to check
      * @return bool True if route is forbidden
@@ -139,10 +141,11 @@ class RestApiController
     private function isForbiddenRoute(string $route): bool
     {
         $forbidden_routes = $this->getForbiddenRoutes();
+        $route = strtolower($route);
 
         return array_any(
             $forbidden_routes,
-            fn($forbidden_route) => str_starts_with($route, $forbidden_route),
+            fn($forbidden_route) => str_starts_with($route, strtolower($forbidden_route)),
         );
 
     }
@@ -152,7 +155,8 @@ class RestApiController
      *
      * Routes are matched by namespace prefix. For example:
      * - Whitelist: ['my-plugin/v1']
-     * - Matches: '/my-plugin/v1/posts', '/my-plugin/v1/settings', etc.
+     * - Matches: '/my-plugin/v1', '/my-plugin/v1/posts', etc.
+     * - Does not match: '/my-plugin/v10/posts'
      *
      * @param string $route Route path to check
      * @return bool True if namespace is whitelisted
@@ -161,10 +165,10 @@ class RestApiController
     {
         $namespace_whitelist = $this->getNamespaceWhitelist();
 
-        // Check if route starts with namespace (after leading slash)
+        // Compare with a trailing slash so that only whole path segments match
         return array_any(
             $namespace_whitelist,
-            fn($namespace) => str_starts_with($route, '/' . $namespace),
+            fn($namespace) => str_starts_with($route . '/', '/' . rtrim($namespace, '/') . '/'),
         );
 
     }
